@@ -26,13 +26,13 @@ The three layers are merged by `model/data/build_merged_matrix.py` into
 
 | architecture | film δ | median `i_lim` (mA cm⁻²) | ≥ 25 | ≥ 50 |
 |---|---|---|---|---|
-| unstirred batch | 228 µm (derived, free convection) | 8.2 | 12/50 | 9/50 |
-| stirred batch | 200 µm (measured) | 9.3 | 14/50 | 11/50 |
-| recirculating flow | 106.9 µm (measured) | 16.8 | 18/50 | 13/50 |
-| ANEC, angled inlet | 36.2 µm (measured) | 44.2 | 31/50 | 24/50 |
-| microfluidic, 25 µm gap | 12.5 µm (half-gap, derived) | 110.7 | 36/50 | 34/50 |
-| rotating disc, 1600 rpm | Levich | 108.5 | 36/50 | 33/50 |
-| rotating cylinder, 3000 rpm | Eisenberg | 121.7 | 36/50 | 34/50 |
+| unstirred batch | 228 µm (derived, free convection) | 8.6 | 12/50 | 9/50 |
+| stirred batch | 200 µm (measured) | 9.7 | 14/50 | 12/50 |
+| recirculating flow | 106.9 µm (measured) | 17.4 | 19/50 | 12/50 |
+| ANEC, angled inlet | 36.2 µm (measured) | 44.5 | 28/50 | 23/50 |
+| microfluidic, 25 µm gap | 12.5 µm (half-gap, derived) | 108.6 | 34/50 | 32/50 |
+| rotating disc, 1600 rpm | Levich | 104.3 | 34/50 | 32/50 |
+| rotating cylinder, 3000 rpm | Eisenberg | 122.1 | 34/50 | 32/50 |
 
 A separate lumped energy balance (`model/figs/thermal_model.py`) gives each architecture's
 **boil-off ceiling** — the current at which ohmic and kinetic heat raises the electrolyte to its
