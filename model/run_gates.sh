@@ -126,8 +126,6 @@ missing_input () {  # missing_input <input>: prints what is missing, or nothing
     CRC)    ls "../Model Papers for Params"/CRC*.pdf >/dev/null 2>&1 || echo "the CRC Handbook PDF" ;;
     CAS)    ls ../Figure_1b_Kasie/*.parquet >/dev/null 2>&1 || echo "the CAS-derived dataset" ;;
     ART)    [ -d ../Figures ] || echo "the author-drawn artwork" ;;
-    HMF)    [ -d results/hmf_buffer_runs ] || echo "the per-run solver output results/hmf_buffer_runs/" ;;
-    PYH)    [ -d results/pyridinium_runs ] || echo "the per-run solver output results/pyridinium_runs/" ;;
     *)      echo "an input this runner does not know ($1)" ;;
   esac
 }
@@ -244,8 +242,8 @@ run G-CATD      $PYFIG figs/analysis_catalyst_D_sensitivity.py
 # the SI reads
 run G-ANCHOR    $PYFIG figs/anchored_diffusivity.py
 run G-COOLFLIP  $PYFIG data/thermal_conditional_flips.py
-needs "HMF" G-BORATE   $PYFIG data/hmf_buffer_speciation.py
-needs "PYH" G-PYH      $PYFIG data/pyridinium_bracket.py
+run G-BORATE   $PYFIG data/hmf_buffer_speciation.py
+run G-PYH      $PYFIG data/pyridinium_bracket.py
 run G-LEBASINC  $RDPY data/lebas_increment_sensitivity.py
 needs "SI" G-KAPPAT    $PYFIG figs/analysis_kappaT_sensitivity.py
 run G-KAPPA     $PYFIG figs/analysis_kappa_value_sensitivity.py

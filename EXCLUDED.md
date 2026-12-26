@@ -79,10 +79,6 @@ Figure 6 page (`Figure6_generated_20261006b_JCB.pdf`, the generated page with th
 
 ---
 
-Two folders of per-run solver output are also not here: `model/results/hmf_buffer_runs/` and
-`model/results/pyridinium_runs/`. Their summaries are (`hmf_buffer_speciation.json`, `pyridinium_bracket.json`),
-and the two gates that re-read the runs are skipped.
-
-Nothing else in the model layer is withheld. The solvers, the fifty-reaction set, the parameter
+Nothing in the model layer is withheld. The solvers, the fifty-reaction set, the parameter
 provenance registry, the thermal model, every sensitivity sweep and every figure generator are all
 here.

@@ -112,9 +112,9 @@ The gates run under `python3` from your PATH, which needs the Python packages ab
 set `GATES_PYTHON`, `RDKIT_PYTHON` (one that has RDKit), `FIG_PYTHON` (Python 3.12 with matplotlib 3.10.8, for the
 figure gate) or `FIG1_PYTHON` (the pinned Figure 1 environment).
 
-**Not every gate can run from this repository.** 52 of the 127 runs in the fast tier read something that is
-not here: the manuscript, the Supporting Information, the source papers, the CAS-derived dataset, the
-author-drawn artwork or two folders of per-run solver output (see `EXCLUDED.md`). The runner looks for the input first and prints `SKIP` with the name of what is missing.
+**Not every gate can run from this repository.** 50 of the 127 runs in the fast tier read something that is
+not here: the manuscript, the Supporting Information, the source papers, the CAS-derived dataset or the
+author-drawn artwork (see `EXCLUDED.md`). The runner looks for the input first and prints `SKIP` with the name of what is missing.
 Everything that checks the model against itself, against the registry, or against a second code path runs as
 shipped, and should pass. `GATES_STRICT=1` turns those skips into failures; it is meant for the authors' full
 working tree. The citation gates query Crossref, so they need the
