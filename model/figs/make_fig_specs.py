@@ -36,7 +36,7 @@ author's; the magnitudes it shows (2 mm, 25 photodiodes) are Fig. 1b's (p. 355).
 Author instruction of 2026-09-07 for THIS figure: the averages are written on the data panel, every well
 carries its value, and the screened reaction is drawn -- as in the paper's own Fig. 1d.
 
-Run:  cd Section4_Model && MPLBACKEND=Agg /opt/anaconda3/bin/python3.12 figs/make_fig_specs.py
+Run:  cd Section4_Model && MPLBACKEND=Agg python3 figs/make_fig_specs.py
 Out:  figs/sec6_fig_specs.{png,svg}
 """
 import matplotlib; matplotlib.use("Agg")

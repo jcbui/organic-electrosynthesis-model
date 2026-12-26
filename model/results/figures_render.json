@@ -1,5 +1,5 @@
 {
- "pinned_interpreter": "/opt/anaconda3/bin/python3.12",
+ "pinned_versions": "python, matplotlib 3.12 3.10.8",
  "generators": [
   {
    "script": "figs/make_figs_sec34.py",

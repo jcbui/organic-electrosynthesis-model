@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lower and upper bounds on every number the MANUSCRIPT reports, for the SI.
 
-    MPLBACKEND=Agg /opt/anaconda3/bin/python3.12 data/si_sensitivity_bounds.py
+    MPLBACKEND=Agg python3 data/si_sensitivity_bounds.py
 
 WHAT THIS IS
 ------------

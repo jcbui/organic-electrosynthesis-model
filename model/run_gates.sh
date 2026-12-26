@@ -10,7 +10,6 @@
 # they are what converts "this number is unsourced" into "and here is what not knowing it costs".
 set -u
 cd "$(dirname "$0")"
-PY=python3
 
 # THE SENSITIVITY SWEEPS MUTATE SHARED SOLVER ARTIFACTS IN PLACE.
 # sensitivity_carrier_charge.py and its siblings perturb data/carrier_charge.csv and
@@ -51,12 +50,17 @@ $(find julia data figs -maxdepth 1 \( -name '*.zsens' -o -name '*.dsens' -o -nam
 EOF
 if [ "$_dirty" -gt 0 ]; then exit 2; fi
 [ "$_orphan" -gt 0 ] && echo "  ($_orphan orphaned sentinel(s); harmless, delete at leisure)"
-# The figure-side gates import matplotlib/mpl_fontkit, which only the anaconda 3.12
-# interpreter has (CLAUDE.md trap 8). Fall back to PY if it is absent.
-PYFIG=/opt/anaconda3/bin/python3.12
-[ -x "$PYFIG" ] || PYFIG=$PY
+# INTERPRETERS. Every gate runs under python3 from the PATH unless told otherwise:
+#   GATES_PYTHON   the interpreter with the README's packages (default: python3)
+#   RDKIT_PYTHON   one that also has RDKit                    (default: GATES_PYTHON)
+#   FIG_PYTHON     Python 3.12 with matplotlib 3.10.8, for G-FIGRUN  (default: GATES_PYTHON)
+#   FIG1_PYTHON    the pinned Figure 1 environment, for G-FIGRUN     (see figure1/README.md)
+PY=${GATES_PYTHON:-python3}
+PYFIG=$PY
+RDPY=${RDKIT_PYTHON:-$PY}
+export RDKIT_PYTHON="$RDPY" FIG_PYTHON="${FIG_PYTHON:-$PY}"
 export MPLBACKEND=Agg
-pass=0; fail=0; skip=0
+pass=0; fail=0; skip=0; withheld=0
 
 # A GATE'S EXIT CODE IS NOT ITS VERDICT.
 #
@@ -107,24 +111,58 @@ run () {  # run <label> <command...>
   fi
 }
 
+# SOME INPUTS ARE WITHHELD FROM THE PUBLIC REPOSITORY (EXCLUDED.md). A gate that reads one cannot run
+# without it, and that is a SKIP that names the missing input, not a failure of the model. The input is
+# looked for BEFORE the gate runs; a gate's own output never turns into a skip, so a gate that runs and
+# fails is still a FAIL. In the full working tree nothing should be skipped: GATES_STRICT=1 makes a
+# missing input a FAIL there.
+missing_input () {  # missing_input <input>: prints what is missing, or nothing
+  case "$1" in
+    SI)     [ -f SI_Section4_Transport_Model.docx ] || echo "the Supporting Information .docx" ;;
+    SIC)    [ -f SI_Section4_Transport_Model_condensed.docx ] || echo "the condensed SI .docx" ;;
+    MS)     ls "../MS Drafts"/*.docx >/dev/null 2>&1 || echo "the manuscript .docx" ;;
+    CACHE)  ls results/pdftext/*.txt >/dev/null 2>&1 || echo "the text of the exemplar papers" ;;
+    PAPERS) [ -d "../papers for model" ] || echo "the exemplar papers" ;;
+    CRC)    ls "../Model Papers for Params"/CRC*.pdf >/dev/null 2>&1 || echo "the CRC Handbook PDF" ;;
+    CAS)    ls ../Figure_1b_Kasie/*.parquet >/dev/null 2>&1 || echo "the CAS-derived dataset" ;;
+    ART)    [ -d ../Figures ] || echo "the author-drawn artwork" ;;
+    HMF)    [ -d results/hmf_buffer_runs ] || echo "the per-run solver output results/hmf_buffer_runs/" ;;
+    PYH)    [ -d results/pyridinium_runs ] || echo "the per-run solver output results/pyridinium_runs/" ;;
+    *)      echo "an input this runner does not know ($1)" ;;
+  esac
+}
+needs () {  # needs "<input> [<input>...]" <label> <command...>
+  local inputs="$1" label="$2" i m miss=""
+  shift
+  for i in $inputs; do
+    m=$(missing_input "$i")
+    [ -z "$m" ] || miss="${miss:+$miss, }$m"
+  done
+  if [ -z "$miss" ]; then run "$@"
+  elif [ "${GATES_STRICT:-0}" = 1 ]; then
+    printf '  \033[31mFAIL\033[0m  %-22s missing: %s\n' "$label" "$miss"; fail=$((fail+1))
+  else
+    printf '  \033[33mSKIP\033[0m  %-22s needs %s\n' "$label" "$miss"; withheld=$((withheld+1))
+  fi
+}
+
 echo "=== structural gates ==="
 run G-ORPHAN   $PY data/check_orphans.py
-run G-NAMES    $PY data/check_reaction_names.py
+needs "CACHE" G-NAMES    $PY data/check_reaction_names.py
 # G-STOICH (2026-10-05): the balanced reaction behind every row (SI Table S10). The builder asserts atom
 # and charge balance, that each row's electrons are the reaction table's n, and that the electrode is
 # the one electrode_direction.csv carries; it needs RDKit, and a missing interpreter is a FAIL, not a skip.
-RDPY=/opt/anaconda3/envs/echem_analysis/bin/python
 run G-STOICH   $RDPY data/build_reaction_stoichiometry.py --check
 # G-RXNTABLE (2026-10-05): SI Table S10 audited AS BUILT -- compositions recomputed by a second parser that
 # shares nothing with RDKit, and the printed equations, charges, electron counts and electrodes read back
 # out of both SI documents.
-run G-RXNTABLE $RDPY data/check_reaction_table.py
+needs "SI SIC" G-RXNTABLE $RDPY data/check_reaction_table.py
 # G-KBASIS (2026-10-05): every rate constant the solvers use has a record of the system it was MEASURED on
 # (data/rate_constant_basis.csv); the record's k equals the solver's and SI Table S11 reads back from both builds.
-run G-KBASIS $PYFIG data/check_rate_constant_basis.py
+needs "SI SIC" G-KBASIS $PYFIG data/check_rate_constant_basis.py
 
 echo "=== provenance gates ==="
-run G-COND     $PY data/check_conditions.py
+needs "CACHE" G-COND     $PY data/check_conditions.py
 run G-CODECONST $PY data/check_code_constants.py
 run G-SPECIES  $PY data/check_species_provenance.py
 run G-DSUB     $PY data/check_substrate_D.py
@@ -133,16 +171,16 @@ run G-KAPPA-CA $PY data/check_kappa_casteel.py
 run G-CA       $PY data/casteel_amis.py
 run G-ANACONST $PY data/check_analysis_constants.py
 run G-REGEN    $PYFIG data/check_regenerates.py
-run G-PDFTEXT  $PYFIG data/build_pdftext.py --check
+needs "PAPERS" G-PDFTEXT  $PYFIG data/build_pdftext.py --check
 run G-CITE     $PY data/verify_citations.py
-run G-MSCITE   $PY data/verify_ms_citations.py
+needs "MS" G-MSCITE   $PY data/verify_ms_citations.py
 
 echo "=== derived-value gates ==="
-run G-MSDERIVED $PY data/check_ms_derived.py
-run G-SIDERIVED $PY data/check_si_derived.py
-run G-ECBAND    $PY data/check_ecprime_band.py
-run G-NUMERIC   $PY data/audit_numeric.py
-run G-MSKAPPA   $PY data/check_ms_numbers.py
+needs "MS SI" G-MSDERIVED $PY data/check_ms_derived.py
+needs "SI" G-SIDERIVED $PY data/check_si_derived.py
+needs "SI" G-ECBAND    $PY data/check_ecprime_band.py
+needs "SI" G-NUMERIC   $PY data/audit_numeric.py
+needs "MS" G-MSKAPPA   $PY data/check_ms_numbers.py
 
 # THESE FIVE EXISTED AND NOTHING RAN THEM until 2026-08-25. That is not a bookkeeping detail:
 # G-SOLV was carrying a real finding the whole time -- the SI said eleven rows had unsourced
@@ -150,41 +188,41 @@ run G-MSKAPPA   $PY data/check_ms_numbers.py
 # measures three. A gate outside the runner is a gate nobody reads.
 run G-LIVE      $PY data/registry_liveness.py
 run G-ASSUME    $PYFIG figs/analysis_assumption_ledger.py
-run G-SOLV      $PYFIG figs/analysis_solvent_property_sensitivity.py
-run G-STRAT     $PYFIG data/khl_stratification.py --check-si
-run G-DSETJ-SI  $PYFIG data/dataset_current_density.py --check-si
+needs "SI" G-SOLV      $PYFIG figs/analysis_solvent_property_sensitivity.py
+needs "SI CAS" G-STRAT     $PYFIG data/khl_stratification.py --check-si
+needs "SI CAS" G-DSETJ-SI  $PYFIG data/dataset_current_density.py --check-si
 run G-MUSOLN    $PYFIG data/sensitivity_solution_viscosity.py
 run G-DSTIR     $PYFIG data/delta_stirred_estimate.py
-run G-EAVISC    $PYFIG data/ea_viscosity_crc.py
+needs "CRC" G-EAVISC    $PYFIG data/ea_viscosity_crc.py
 run G-SPECIATE  $PYFIG data/acid_base_speciation.py
 run G-DMAMU     $PYFIG data/sensitivity_dma_viscosity.py
-run G-MIXBOUND  $PYFIG data/mixture_property_bounds.py
+needs "CRC" G-MIXBOUND  $PYFIG data/mixture_property_bounds.py
 run G-EVERYVAL  $PYFIG data/check_every_value.py
 run G-RXNENG    $PYFIG data/reactor_engineering.py
-run G-RXNENG-SI $PYFIG data/reactor_engineering.py --check-si
+needs "SI" G-RXNENG-SI $PYFIG data/reactor_engineering.py --check-si
 run G-DILUTE    $PYFIG data/dilute_theory_stratify.py
-run G-DILUTE-SI $PYFIG data/dilute_theory_stratify.py --check-si
+needs "SI" G-DILUTE-SI $PYFIG data/dilute_theory_stratify.py --check-si
 run G-ECPANEL   $PYFIG data/ecprime_panel_sensitivity.py
 run G-HINT      $PYFIG data/hint_series_bound.py
 run G-THERMGEO  $PYFIG data/thermal_geometry_sensitivity.py
 run G-THERMAXIS $PYFIG data/thermal_axis_sweeps.py
 run G-THERMROWS $PYFIG data/check_thermal_rows.py
 run G-DERIVE    $PYFIG data/check_derived_inputs.py
-run G-SCRANGE   $PYFIG data/schmidt_extrapolation.py
-run G-GHOST     $PYFIG data/check_ghost_refs.py
-run G-FIGRUN    $PYFIG data/check_figures_render.py
+needs "SI" G-SCRANGE   $PYFIG data/schmidt_extrapolation.py
+needs "MS SI" G-GHOST     $PYFIG data/check_ghost_refs.py
+needs "CAS ART MS" G-FIGRUN    $PYFIG data/check_figures_render.py
 run G-NUMCLOSE  $PYFIG data/check_number_closure.py
-run G-XDOC      $PYFIG data/check_cross_document.py
-run G-PROVPRINT $PYFIG data/check_printed_provenance.py
-run G-SIFRESH   $PYFIG data/check_si_fresh.py
+needs "MS SI" G-XDOC      $PYFIG data/check_cross_document.py
+needs "MS SI" G-PROVPRINT $PYFIG data/check_printed_provenance.py
+needs "SI" G-SIFRESH   $PYFIG data/check_si_fresh.py
 # G-SICOND: the condensed pre-review SI (SI_MODE=condensed) against the detailed SI: headings,
 # every equation, verbatim prose with the same cited works, every Table S7 row with a derivable
 # short locator, Table S2 sources, manuscript targets, reference list, freshness.
-run G-SICOND    $PYFIG data/check_si_condensed.py
-run G-SIPROSE   $PYFIG data/check_si_prose_numbers.py
-run G-VOICE     $PYFIG data/check_deprocessed.py
-run G-EXCELL    $PYFIG data/check_excell.py
-run G-KSENS-SI  $PYFIG data/sensitivity_rate_constants.py --check-si
+needs "SI SIC MS" G-SICOND    $PYFIG data/check_si_condensed.py
+needs "SI" G-SIPROSE   $PYFIG data/check_si_prose_numbers.py
+needs "MS SI" G-VOICE     $PYFIG data/check_deprocessed.py
+needs "SI" G-EXCELL    $PYFIG data/check_excell.py
+needs "SI" G-KSENS-SI  $PYFIG data/sensitivity_rate_constants.py --check-si
 # G-DSUBSENS-REG: the fast half of G-DSUBSENS. The sweep itself re-solves the mediated matrix
 # once per scale (~15 min, --all only); this re-checks its STORED result against the registry
 # row that publishes it, so an undeclared or oversized count movement fails in the fast tier.
@@ -206,34 +244,34 @@ run G-CATD      $PYFIG figs/analysis_catalyst_D_sensitivity.py
 # the SI reads
 run G-ANCHOR    $PYFIG figs/anchored_diffusivity.py
 run G-COOLFLIP  $PYFIG data/thermal_conditional_flips.py
-run G-BORATE   $PYFIG data/hmf_buffer_speciation.py
-run G-PYH      $PYFIG data/pyridinium_bracket.py
+needs "HMF" G-BORATE   $PYFIG data/hmf_buffer_speciation.py
+needs "PYH" G-PYH      $PYFIG data/pyridinium_bracket.py
 run G-LEBASINC  $RDPY data/lebas_increment_sensitivity.py
-run G-KAPPAT    $PYFIG figs/analysis_kappaT_sensitivity.py
+needs "SI" G-KAPPAT    $PYFIG figs/analysis_kappaT_sensitivity.py
 run G-KAPPA     $PYFIG figs/analysis_kappa_value_sensitivity.py
-run G-COVER     $PYFIG data/audit_number_coverage.py
+needs "MS SI" G-COVER     $PYFIG data/audit_number_coverage.py
 
 echo "=== negative controls (a gate that cannot fail is not a gate) ==="
 run G-CODECONST-NEG $PY data/check_code_constants.py --negative-control
 run G-DSUB-NEG $PY data/check_substrate_D.py --negative-control
 run G-SIBOUNDS-NEG $PY data/check_si_bounds.py --negative-control
 run G-SPECIES-NEG $PY data/check_species_provenance.py --negative-control
-run G-COND-NEG  $PY data/check_conditions.py --negative-control
-run G-NAMES-NEG $PY data/check_reaction_names.py --negative-control
-run G-DSETJ-NEG $PYFIG data/dataset_current_density.py --check-si --negative-control
+needs "CACHE" G-COND-NEG  $PY data/check_conditions.py --negative-control
+needs "CACHE" G-NAMES-NEG $PY data/check_reaction_names.py --negative-control
+needs "SI CAS" G-DSETJ-NEG $PYFIG data/dataset_current_density.py --check-si --negative-control
 run G-KAPPA-CA-NEG $PY data/check_kappa_casteel.py --negative-control
 run G-ORPHAN-NEG $PY data/check_orphans.py --negative-control
 run G-MUSOLN-NEG $PYFIG data/sensitivity_solution_viscosity.py --negative-control
 run G-DSTIR-NEG $PYFIG data/delta_stirred_estimate.py --negative-control
-run G-EAVISC-NEG $PYFIG data/ea_viscosity_crc.py --negative-control
+needs "CRC" G-EAVISC-NEG $PYFIG data/ea_viscosity_crc.py --negative-control
 run G-SPECIATE-NEG $PYFIG data/acid_base_speciation.py --negative-control
 run G-DMAMU-NEG $PYFIG data/sensitivity_dma_viscosity.py --negative-control
-run G-MIXBOUND-NEG $PYFIG data/mixture_property_bounds.py --negative-control
+needs "CRC" G-MIXBOUND-NEG $PYFIG data/mixture_property_bounds.py --negative-control
 run G-EVERYVAL-NEG $PYFIG data/check_every_value.py --negative-control
 run G-RXNENG-NEG $PYFIG data/reactor_engineering.py --negative-control
-run G-RXNENG-SI-NEG $PYFIG data/reactor_engineering.py --check-si --negative-control
+needs "SI" G-RXNENG-SI-NEG $PYFIG data/reactor_engineering.py --check-si --negative-control
 run G-DILUTE-NEG $PYFIG data/dilute_theory_stratify.py --negative-control
-run G-DILUTE-SI-NEG $PYFIG data/dilute_theory_stratify.py --check-si --negative-control
+needs "SI" G-DILUTE-SI-NEG $PYFIG data/dilute_theory_stratify.py --check-si --negative-control
 run G-ECPANEL-NEG $PYFIG data/ecprime_panel_sensitivity.py --negative-control
 run G-HINT-NEG  $PYFIG data/hint_series_bound.py --negative-control
 run G-THERMGEO-NEG $PYFIG data/thermal_geometry_sensitivity.py --negative-control
@@ -241,23 +279,23 @@ run G-THERMAXIS-NEG $PYFIG data/thermal_axis_sweeps.py --negative-control
 run G-THERMROWS-NEG $PYFIG data/check_thermal_rows.py --negative-control
 run G-DERIVE-NEG $PYFIG data/check_derived_inputs.py --negative-control
 run G-SCRANGE-NEG $PYFIG data/schmidt_extrapolation.py --negative-control
-run G-GHOST-NEG $PYFIG data/check_ghost_refs.py --negative-control
-run G-FIGRUN-NEG $PYFIG data/check_figures_render.py --negative-control
+needs "MS SI" G-GHOST-NEG $PYFIG data/check_ghost_refs.py --negative-control
+needs "CAS ART MS" G-FIGRUN-NEG $PYFIG data/check_figures_render.py --negative-control
 run G-NUMCLOSE-NEG $PYFIG data/check_number_closure.py --negative-control
-run G-XDOC-NEG  $PYFIG data/check_cross_document.py --negative-control
+needs "MS SI" G-XDOC-NEG  $PYFIG data/check_cross_document.py --negative-control
 run G-COOLFLIP-NEG $PYFIG data/thermal_conditional_flips.py --negative-control
 run G-LEBASINC-NEG $RDPY data/lebas_increment_sensitivity.py --negative-control
-run G-PROVPRINT-NEG $PYFIG data/check_printed_provenance.py --negative-control
-run G-SIFRESH-NEG $PYFIG data/check_si_fresh.py --negative-control
-run G-SICOND-NEG $PYFIG data/check_si_condensed.py --negative-control
-run G-SIPROSE-NEG $PYFIG data/check_si_prose_numbers.py --negative-control
-run G-VOICE-NEG $PYFIG data/check_deprocessed.py --negative-control
-run G-EXCELL-NEG $PYFIG data/check_excell.py --negative-control
+needs "MS SI" G-PROVPRINT-NEG $PYFIG data/check_printed_provenance.py --negative-control
+needs "SI" G-SIFRESH-NEG $PYFIG data/check_si_fresh.py --negative-control
+needs "SI SIC MS" G-SICOND-NEG $PYFIG data/check_si_condensed.py --negative-control
+needs "SI" G-SIPROSE-NEG $PYFIG data/check_si_prose_numbers.py --negative-control
+needs "MS SI" G-VOICE-NEG $PYFIG data/check_deprocessed.py --negative-control
+needs "SI" G-EXCELL-NEG $PYFIG data/check_excell.py --negative-control
 run G-FREECONV-NEG $PYFIG data/free_convection_delta.py --negative-control
 run G-SIBIB-NEG $PYFIG data/verify_si_bibliography.py --negative-control
 run G-TRANSCRIBE-NEG $PYFIG data/check_transcription.py --negative-control
 run G-CATD-NEG  $PYFIG figs/analysis_catalyst_D_sensitivity.py --negative-control
-run G-KAPPAT-NEG $PYFIG figs/analysis_kappaT_sensitivity.py --negative-control
+needs "SI" G-KAPPAT-NEG $PYFIG figs/analysis_kappaT_sensitivity.py --negative-control
 run G-KAPPA-NEG $PYFIG figs/analysis_kappa_value_sensitivity.py --negative-control
 run G-EXEMPLAR-NEG $PY data/verify_exemplars.py --negative-control
 run G-EXEMPLAR2-NEG $PY data/verify_exemplars_full.py --negative-control
@@ -266,8 +304,8 @@ run G-REGEN-NEG $PYFIG data/check_regenerates.py --negative-control
 run G-DSUBSENS-REG-NEG $PYFIG data/sensitivity_substrate_D.py --check-registry --negative-control
 run G-CATK-NEG $PYFIG data/catalyst_ec_sensitivity.py --negative-control
 run G-STOICH-NEG $RDPY data/build_reaction_stoichiometry.py --negative-control
-run G-RXNTABLE-NEG $RDPY data/check_reaction_table.py --negative-control
-run G-KBASIS-NEG $PYFIG data/check_rate_constant_basis.py --negative-control
+needs "SI SIC" G-RXNTABLE-NEG $RDPY data/check_reaction_table.py --negative-control
+needs "SI SIC" G-KBASIS-NEG $PYFIG data/check_rate_constant_basis.py --negative-control
 run G-PLATEAU-NEG $PYFIG data/plateau_continuation.py --negative-control
 run G-DIFF-VAL  $PY data/build_ion_diffusivities.py --validate
 
@@ -304,5 +342,7 @@ else
 fi
 
 echo
-echo "$pass passed, $fail failed, $skip skipped"
+echo "$pass passed, $fail failed"
+[ $withheld -eq 0 ] || echo "$withheld skipped: they need files that are not in this repository (EXCLUDED.md)"
+[ $skip -eq 0 ] || echo "$skip slow sweeps not run (--all runs them)"
 [ $fail -eq 0 ]

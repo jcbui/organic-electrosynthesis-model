@@ -25,8 +25,8 @@ directory, so run it from inside `Figure1/`.
 
 ## The environment is not optional
 
-**The pinned environment exists on this machine: `/opt/anaconda3/envs/fig1_pin`** (built 2026-09-07).
-Render with `MPLBACKEND=Agg /opt/anaconda3/envs/fig1_pin/bin/python fig_composite.py`. It carries
+**Build a pinned environment first** (`fig1_pin` in the notes, built 2026-09-07), then render with its
+Python: `MPLBACKEND=Agg python fig_composite.py`. It carries
 python 3.13.15 + the four pins below + mpl_fontkit, seaborn, scipy, sympy, openpyxl. **rdkit is not
 in it and is not needed**: `fig_composite.py` imports no rdkit -- it reads the finished parquets, so
 the rdkit pin binds `classify.py` / `polarity.py`, which write them.

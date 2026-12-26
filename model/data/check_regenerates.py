@@ -258,7 +258,7 @@ GENERATORS = [
         "perturb": ("julia/run_mediated.jl", "MATRIX DONE", "MATRIX COMPLETE"),
     },
 ]
-RDKIT_PY = "/opt/anaconda3/envs/echem_analysis/bin/python"
+RDKIT_PY = os.environ.get("RDKIT_PYTHON") or sys.executable     # an interpreter with RDKit; run_gates.sh passes it on
 
 # GENERATORS NOT YET COVERED, declared rather than left silent -- a gate's coverage gap is exactly
 # what let the defect above survive, so it should not be discoverable only by reading the list:
@@ -282,9 +282,11 @@ UNCOVERED = ["build_ion_diffusivities.py",
 
 def interpreter(needs):
     if needs == "rdkit":
-        if os.path.exists(RDKIT_PY):
-            return RDKIT_PY
-        return None
+        try:
+            has = subprocess.run([RDKIT_PY, "-c", "import rdkit"], capture_output=True).returncode == 0
+        except OSError:
+            has = False
+        return RDKIT_PY if has else None
     return sys.executable
 
 
@@ -294,7 +296,7 @@ def run_one(g, neg=False):
     if py is None:
         # A SKIP MUST BE LOUD. A gate that quietly passes because its interpreter is missing is
         # indistinguishable from a gate that passed.
-        print("  %-26s SKIPPED -- %s interpreter not found at %s"
+        print("  %-26s SKIPPED -- %s is not installed for %s (set RDKIT_PYTHON)"
               % (name, g["needs"], RDKIT_PY))
         return None
     tmp = tempfile.mkdtemp(prefix="regen_")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The balanced reaction behind every row of the 50-reaction set -> data/reaction_stoichiometry.csv.
 
-    /opt/anaconda3/envs/echem_analysis/bin/python data/build_reaction_stoichiometry.py   (needs rdkit)
+    python3 data/build_reaction_stoichiometry.py   (needs rdkit)
 
 For each row this records, from the exemplar: which species exchanges electrons with the working
 electrode, the electrode step, the solution step that follows (for mediated and catalysed rows),

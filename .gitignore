@@ -11,3 +11,6 @@ __pycache__/
 
 # Vector sidecars the generators write beside each PNG; the PNG is the embedded artwork.
 *.svg
+
+# Full output of each gate, written by model/run_gates.sh
+model/results/gate_logs/

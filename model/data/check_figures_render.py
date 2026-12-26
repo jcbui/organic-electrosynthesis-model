@@ -43,12 +43,13 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PINNED = "/opt/anaconda3/bin/python3.12"
+PINNED = os.environ.get("FIG_PYTHON") or sys.executable
+PINNED_VERSIONS = "3.12 3.10.8"          # Python and matplotlib; any other pair draws different pixels
 # Figure 1 renders ONLY in its own pinned env (CLAUDE.md trap 19). Built 2026-09-07; proved by
 # rendering at the historical 400 dpi and reproducing the shipped raster byte for byte, where the
 # 3.12 interpreter differs over 7.27 % of the canvas. Recreate with Figure_1b_Kasie/requirements.txt
 # (rdkit is NOT needed: fig_composite.py reads finished parquets and imports no rdkit).
-PINNED_FIG1 = "/opt/anaconda3/envs/fig1_pin/bin/python"
+PINNED_FIG1 = os.environ.get("FIG1_PYTHON", "")
 PROJECT = os.path.dirname(ROOT)
 
 # generator -> the artifacts it is responsible for
@@ -128,19 +129,30 @@ def md5(p):
         return hashlib.md5(fh.read()).hexdigest()
 
 
+def versions(py):
+    """'<python major.minor> <matplotlib>' of an interpreter, or why it cannot be read."""
+    code = "import sys, matplotlib; print('%d.%d' % sys.version_info[:2], matplotlib.__version__)"
+    try:
+        r = subprocess.run([py, "-c", code], capture_output=True, text=True)
+    except OSError as e:
+        return str(e)
+    return r.stdout.strip() or "no matplotlib"
+
+
 def main(neg=False):
-    if not os.path.exists(PINNED):
-        print("G-FIGRUN: FAIL -- the pinned interpreter %s is missing; refusing to render with "
-              "another one (trap 8)" % PINNED)
+    have = versions(PINNED)
+    if have != PINNED_VERSIONS:
+        print("G-FIGRUN: FAIL -- the figures need Python and matplotlib %s, and FIG_PYTHON (%s) has %s; "
+              "refusing to render with another one (trap 8)" % (PINNED_VERSIONS, PINNED, have))
         return 1
     env = dict(os.environ, MPLBACKEND="Agg")
     rows, fails = [], []
     for entry in GENERATORS:
         script, arts, interp, cwd, marker, extra = _norm(entry)
-        if not os.path.exists(interp):
-            fails.append("%s needs the interpreter %s, which is missing -- build it from "
-                         "Figure_1b_Kasie/requirements.txt (see trap 19); refusing to render with "
-                         "another one (trap 8)" % (script, interp))
+        if interp != PINNED and not os.path.exists(interp):
+            fails.append("%s needs its own pinned environment -- build it from "
+                         "Figure_1b_Kasie/requirements.txt (see trap 19) and set FIG1_PYTHON; refusing to "
+                         "render with another one (trap 8)" % script)
             continue
         sp = os.path.join(ROOT, script)
         if not os.path.exists(sp):
@@ -179,7 +191,7 @@ def main(neg=False):
             fails.append("%s re-renders differently, so the shipped copy is stale: %s"
                          % (script, ", ".join(moved)))
 
-    json.dump({"pinned_interpreter": PINNED, "generators": rows, "failures": fails},
+    json.dump({"pinned_versions": "python, matplotlib " + PINNED_VERSIONS, "generators": rows, "failures": fails},
               io.open(os.path.join(ROOT, "results", "figures_render%s.json"
                                    % ("_NEGCONTROL" if neg else "")), "w", encoding="utf8"),
               indent=1)

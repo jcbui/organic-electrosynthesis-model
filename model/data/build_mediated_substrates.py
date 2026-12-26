@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the mediated-spec substrate diffusivities by Wilke-Chang, from named structures.
 
-    /opt/anaconda3/envs/echem_analysis/bin/python data/build_mediated_substrates.py
+    python3 data/build_mediated_substrates.py
     (needs rdkit; the base env does not have it -- see CLAUDE.md 2)
 
 WHY THIS EXISTS

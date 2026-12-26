@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Water's viscous activation energy from the CRC 'Viscosity of Liquids' table -- the row data/ea_viscosity_crc.py drops.
 
-    cd Section4_Model && /opt/anaconda3/bin/python3.12 data/ea_viscosity_water.py
+    cd Section4_Model && python3 data/ea_viscosity_water.py
 
 WHY
 ---

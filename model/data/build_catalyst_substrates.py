@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the catalyst-row substrate diffusivities by Wilke-Chang, from the exemplars' own molecules.
 
-    /opt/anaconda3/envs/echem_analysis/bin/python data/build_catalyst_substrates.py   (needs rdkit)
+    python3 data/build_catalyst_substrates.py   (needs rdkit)
 
 The catalyst-carried rows are solved as EC' problems, and the substrate's diffusivity sets the
 substrate cap n_S F D_S C_S / delta and enters the source term. Until 2026-10-05 every one of them

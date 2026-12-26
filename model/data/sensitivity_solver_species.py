@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Perturb named solver species in the mediated solver and report the effect on published counts.
 
-    /opt/anaconda3/bin/python3.12 data/sensitivity_solver_species.py --species ClO4- SCN- Br- Br2 --factor 2
+    python3 data/sensitivity_solver_species.py --species ClO4- SCN- Br- Br2 --factor 2
 
 Supports the category-4 sensitivity statement that the supporting-electrolyte and mediator
 counter-ion diffusivities DO reach a reported count through the EC' solve, which the eight mediated

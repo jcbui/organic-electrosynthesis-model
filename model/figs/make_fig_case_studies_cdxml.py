@@ -16,7 +16,7 @@ Outputs (Figures/):
 Once the .cdxml has been edited in ChemDraw, IT is the source and this script is superseded: it refuses to
 overwrite an existing .cdxml unless run with --force.
 
-Run: /opt/anaconda3/bin/python3.12 figs/make_fig_case_studies_cdxml.py      (ChemDraw 23 opens briefly)
+Run: python3 figs/make_fig_case_studies_cdxml.py      (ChemDraw 23 opens briefly)
 
 Chemistry corrected from the Illustrator version (each checked against its source; listed for the author):
   * epoxidation: water enters on the Cl2 -> chlorohydrin step and OH- on the chlorohydrin -> epoxide step

@@ -43,8 +43,10 @@ figure behind each concentration and states the arithmetic where a molarity is c
 and a volume. `model/data/exemplar_pdf_map.csv` names each row's paper.
 `model/docs/LITERATURE_DOI_LIST.md` carries the DOI inventory.
 
-Gates that read the PDFs — the condition anchoring (`check_conditions.py`) and the two exemplar
-resolvers — cannot run without them.
+Gates that read the PDFs or their text cannot run without them, and `model/run_gates.sh` skips them: the
+condition anchoring (`check_conditions.py`), the reaction names (`check_reaction_names.py`), the text-cache
+check (`build_pdftext.py --check`), and the two that read the CRC Handbook (`ea_viscosity_crc.py`,
+`mixture_property_bounds.py`).
 
 ## 3. The manuscript and the Supporting Information
 
@@ -58,12 +60,10 @@ working tree.
 JSON artifacts in `results/`, and `model/data/ms_phrases.py`, the module that computes every number
 and phrase the manuscript prints about the model.
 
-The gates that assert document-and-model agreement read those `.docx` files and so cannot run here:
-G-MSDERIVED, G-MSKAPPA, G-MSCITE, G-SIDERIVED, G-SIBOUNDS, G-SIFRESH, G-SICOND, G-SIBIB, G-GHOST,
-G-XDOC, G-VOICE, G-STRAT (`--check-si`), G-KSENS-SI, G-DSUBSENS-REG and G-DSETJ-SI. Everything that
-checks the model against itself, against the registry or against a second code path runs as shipped,
-including the analytic audit `model/julia/run_audit.jl` (16/16) and the regeneration gate
-`model/data/check_regenerates.py`.
+The gates that assert document-and-model agreement read those `.docx` files and so cannot run here.
+`model/run_gates.sh` skips each of them by name and says which file it needs. Everything that checks the
+model against itself, against the registry or against a second code path runs as shipped, including the
+analytic audit `model/julia/run_audit.jl` (16/16) and the regeneration gate `model/data/check_regenerates.py`.
 
 ## 4. Author-drawn artwork
 
@@ -79,6 +79,10 @@ Figure 6 page (`Figure6_generated_20261006b_JCB.pdf`, the generated page with th
 
 ---
 
-Nothing in the model layer is withheld. The solvers, the fifty-reaction set, the parameter
+Two folders of per-run solver output are also not here: `model/results/hmf_buffer_runs/` and
+`model/results/pyridinium_runs/`. Their summaries are (`hmf_buffer_speciation.json`, `pyridinium_bracket.json`),
+and the two gates that re-read the runs are skipped.
+
+Nothing else in the model layer is withheld. The solvers, the fifty-reaction set, the parameter
 provenance registry, the thermal model, every sensitivity sweep and every figure generator are all
 here.

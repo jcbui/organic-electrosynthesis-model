@@ -1,0 +1,2 @@
+# Store data files byte for byte: G-REGEN compares them with what their generators write, line endings included.
+*.csv -text

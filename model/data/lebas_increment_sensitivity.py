@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """G-LEBASINC -- what Reid's specific O and N increments would do to the Wilke-Chang diffusivities.
 
-    /opt/anaconda3/envs/echem_analysis/bin/python data/lebas_increment_sensitivity.py   (needs RDKit)
+    python3 data/lebas_increment_sensitivity.py   (needs RDKit)
 
 WHAT IS DECLARED. lebas_volume() in data/build_reactions50.py applies two simplifications to the Le Bas increments of
 Reid, Prausnitz & Poling, The Properties of Gases and Liquids, 4th ed., Table 3-8, p. 53 (read from the page raster):

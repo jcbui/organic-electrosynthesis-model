@@ -172,7 +172,7 @@ d.set_position([dx0, pd_.y0, (pb.x0 + pb.width) - dx0, pd_.height])
 # ---------------------------------------------------------------------------------------
 # ENVIRONMENT GUARD -- Figure 1 renders DIFFERENTLY under a different matplotlib/font stack,
 # and nothing else notices until verify_v*.py G1 compares the embedded bytes. On 2026-08-26
-# this script was run under /opt/anaconda3/bin/python3.12 merely to READ its printed panel-c
+# this script was run under the base Python 3.12 merely to READ its printed panel-c
 # numbers, and it silently overwrote the correct render with one whose md5 differs; the
 # authoritative bytes had to be recovered out of the v40 .docx. CLAUDE.md trap 8.
 #
@@ -206,7 +206,7 @@ if _off and os.environ.get("FIG1_ALLOW_OFF_PIN") != "1":
     raise SystemExit(0)
 
 fig.savefig(os.path.join(HERE, "figure1_composite.svg"))
-fig.savefig(os.path.join(HERE, "figure1_composite.png"), dpi=600)   # 600 dpi for print (author, 2026-09-07); the pinned env is /opt/anaconda3/envs/fig1_pin
+fig.savefig(os.path.join(HERE, "figure1_composite.png"), dpi=600)   # 600 dpi for print (author, 2026-09-07); the pinned env is the fig1_pin environment of figure1/README.md
 
 # ---- printed so the caption can be checked against the render, never transcribed ----
 neu = (pol.site_label == "Redox-neutral").sum()

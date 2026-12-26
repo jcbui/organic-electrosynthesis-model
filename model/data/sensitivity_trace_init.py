@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """G-TRACE -- perturb the trace initialisation of the electrogenerated form and re-solve the mediated matrix.
 
-    /opt/anaconda3/bin/python3.12 data/sensitivity_trace_init.py                 # solves in scratch copies (~10 min)
-    /opt/anaconda3/bin/python3.12 data/sensitivity_trace_init.py --from hi:D1,..;lo:D1,..   # reads finished copies
+    python3 data/sensitivity_trace_init.py                 # solves in scratch copies (~10 min)
+    python3 data/sensitivity_trace_init.py --from hi:D1,..;lo:D1,..   # reads finished copies
 
 `tr(C) = C * 1e-5` seeds the oxidised mediator (and H+ in aprotic media) at a trace of bulk. The registry states the size
 of that seed's effect; this moves it a full decade in both directions and re-solves every mediated row, each in its own

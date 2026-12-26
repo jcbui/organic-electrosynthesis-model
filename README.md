@@ -73,7 +73,7 @@ and `DelimitedFiles`, so there is nothing to install and no `Project.toml`.
 
 **Python** 3.12 with `numpy`, `pandas`, `matplotlib`, `scipy`, `seaborn`, `sympy`, `pillow`,
 `openpyxl`, `mpl_fontkit` (Lato and Fira Math), and `pymupdf` for the generators that rasterise
-vector artwork. `rdkit` is needed only by `model/data/build_reactions50.py`, and `pyarrow` only by
+vector artwork. `rdkit` is needed by the gates that rebuild the reaction set and its balanced equations, and `pyarrow` only by
 the scripts that read the restricted dataset.
 
 Figures are rendered deterministically but **not across matplotlib versions**: a different
@@ -93,10 +93,11 @@ cd model/julia && julia run_tier0.jl
 cd model && MPLBACKEND=Agg python figs/make_figs_sec34.py
 ```
 
-Both are byte-reproducing: run them in a clean clone and `git status` stays empty apart from
-`__pycache__`. (The `.pdf` sidecar of a vector figure carries a creation timestamp and will
-differ; the `.png` is the embedded artwork and is the one to compare.) That is the intended check — a generator here is expected to reproduce its committed
-output exactly, and `model/data/check_regenerates.py` asserts it for the generated data files.
+The CSV is byte-reproducing: run it in a clean clone and `git status` stays empty. The figures draw the same
+data, but their pixels depend on the fonts installed as well as on matplotlib: with the versions above and the
+Lato that `mpl_fontkit` provides, the only difference from the committed renders is the shape of the "µ" in the
+labels (about 0.1 % of the pixels). `model/data/check_regenerates.py` asserts that the generated data files equal
+what their generators write.
 
 The full Nernst–Planck and EC′ re-solve takes longer (the catalyst rate-constant sweep is ~37 min)
 and the analytic audit `model/julia/run_audit.jl` takes ~15 min; it validates the solvers against
@@ -107,11 +108,18 @@ cd model && ./run_gates.sh          # the fast tier
 cd model && ./run_gates.sh --all    # adds the long sensitivity sweeps
 ```
 
-**Not every gate can run from this repository.** Roughly a dozen of them read the manuscript or the
-Supporting Information `.docx` and assert that the prose matches the model (G-MSDERIVED, G-SIDERIVED,
-G-SICOND, G-GHOST, G-XDOC, G-MSKAPPA and others). Those documents are not redistributable here, so
-those gates will report a missing input. Everything that checks the model against itself, against
-the registry, or against a second code path runs as shipped.
+The gates run under `python3` from your PATH, which needs the Python packages above. To use other interpreters,
+set `GATES_PYTHON`, `RDKIT_PYTHON` (one that has RDKit), `FIG_PYTHON` (Python 3.12 with matplotlib 3.10.8, for the
+figure gate) or `FIG1_PYTHON` (the pinned Figure 1 environment).
+
+**Not every gate can run from this repository.** 52 of the 127 runs in the fast tier read something that is
+not here: the manuscript, the Supporting Information, the source papers, the CAS-derived dataset, the
+author-drawn artwork or two folders of per-run solver output (see `EXCLUDED.md`). The runner looks for the input first and prints `SKIP` with the name of what is missing.
+Everything that checks the model against itself, against the registry, or against a second code path runs as
+shipped, and should pass. `GATES_STRICT=1` turns those skips into failures; it is meant for the authors' full
+working tree. The citation gates query Crossref, so they need the
+network; if Crossref answers "429 Too Many Requests" they report entries as unresolved, and running them again
+later clears it.
 
 ## What is deliberately not here
 
